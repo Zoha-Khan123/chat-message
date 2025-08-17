@@ -6,14 +6,19 @@ import { toast } from "react-toastify";
 import { getReq, postReq } from "../../api/axios";
 import ChatTopBar from "../../components/ChatTopBar";
 import { socket } from "../../api/socket";
+import { useCookies } from "react-cookie";
 
 const Dashboard = () => {
   const [userData, setUserData] = useState([]);
   const [messages, setMessages] = useState("");
   const [chat, setChat] = useState([]);
   const [selectedUser, setSelectedUser] = useState(null);
+  const [status,setStatus] = useState([])
   console.log("selected", selectedUser);
-
+  const [cookies] = useCookies(["user"]);
+  const token = cookies.user
+  console.log('token',token);
+  
   const decoded = useDecodedUser();
   const senderId = decoded.id;
   const receiverId = selectedUser?._id;
@@ -26,8 +31,6 @@ const Dashboard = () => {
         const res = await getReq(`/user`, {
           headers: { "Content-Type": "application/json" },
         });
-        console.log("dashboard", res);
-
         setUserData(res.data.allUsers);
       } catch (error) {
         toast.error(error.message);
@@ -54,8 +57,6 @@ const Dashboard = () => {
         receiverId: selectedUser._id,
         chatId: newChatId,
       };
-      console.log("body", body);
-
       const res = await postReq(`/chat`, body, {
         headers: { "Content-Type": "application/json" },
       });
@@ -77,7 +78,6 @@ const Dashboard = () => {
           headers: { "Content-Type": "application/json" },
         });
         setChat(res.data.showMessages);
-        console.log("message", res.data);
       } catch (error) {
         console.log(error.message);
       }
@@ -85,24 +85,68 @@ const Dashboard = () => {
     fetchMessages();
   }, [selectedUser, messages]);
 
-  // Fetch Last Message
-  useEffect(() => {
-  const fetchUsers = async () => {
-    try {
-      const res = await getReq(`/chat/user-with-last-message/${senderId}`, {
-        headers: { "Content-Type": "application/json" },
-      });
-      // setUserData(res.data.results);
-    } catch (error) {
-      toast.error(error.message);
-    }
-  };
-  fetchUsers();
-}, []);
- console.log("lastmessage",userData);
- console.log("users",userData);
 
- 
+
+
+
+// useEffect(() => {
+//   getReq(`/chat/${senderId}/status` , {
+//       headers: {
+//         "Content-Type": "application/json",
+//         Authorization: `Bearer ${token}`,   // yahan token bhejna hai
+//       },
+//         })
+//     .then(res => {
+//       setStatus(prev => ({
+//         ...prev,
+//         [senderId]: { online: res.data.online, lastSeen: res.data.lastSeen }
+//       }));
+//     });
+// }, [senderId]);
+
+
+
+
+
+
+
+
+  // Status Check
+ useEffect(() => {
+  getReq(`/chat/${senderId}/status` , {
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,   // yahan token bhejna hai
+      },
+        })
+    .then(res => {
+      console.log("response",res);
+      
+      setStatus(prev => ({
+        ...prev,
+        [senderId]: { online: res.data.online, lastSeen: res.data.lastSeen }
+      }));
+    });
+
+  socket.on('user:online', ({ userId }) => {
+    setStatus(prev => ({ ...prev, [userId]: { online: true } }));
+  });
+
+  socket.on('user:offline', ({ userId }) => {
+    setStatus(prev => ({
+      ...prev,
+      [userId]: { online: false, lastSeen: new Date() }
+    }));
+  });
+
+  return () => {
+    socket.off('user:online');
+    socket.off('user:offline');
+  };
+}, []);
+
+console.log("status",status);
+
   return (
     <div className="w-full h-screen flex flex-col">
       <ChatTopBar

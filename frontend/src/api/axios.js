@@ -15,7 +15,7 @@ const handleSuccess = (data) => {
 };
 
 // Get Request
-export const getReq = async (path,id,config) => {
+export const getReq = async (path,config = {}) => {
   try {
     const { data } = await apiClient.get(path,config);
     const successMsg = handleSuccess(data); 

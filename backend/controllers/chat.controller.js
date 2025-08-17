@@ -2,6 +2,7 @@ import ChatMessages from "../models/Chat.js";
 import User from "../models/User.js";
 import {io} from "../index.js"
 import mongoose from "mongoose";
+import presence from "../utils/presence.js";
 
 // ==================== Chat Messages ======================
 export const chatMessages = async (req, res) => {
@@ -27,6 +28,18 @@ export const showMessages = async (req, res) => {
       .json({ message: "Messages fetch failed", error: error.message });
   }
 };
+
+
+// =================== Online Status Check ===================
+export const statusCheck = async (req, res) => {
+  const { id } = req.params;
+  console.log("chatke id",id);
+  
+  const online = presence.isOnline(id);
+  const user = await User.findById(id).select('lastSeen');
+  res.json({ online, lastSeen: user?.lastSeen || null ,requestedBy: req.user.id,});
+};
+
 
 
 // ====================== Last Message =============================

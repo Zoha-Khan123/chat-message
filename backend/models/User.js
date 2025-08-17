@@ -23,6 +23,12 @@ const userSchema = mongoose.Schema(
     },
     imageUrl: {
       type: String,
+    },
+    lastSeen: {
+      type : String
+    },
+    online : {
+      type : Boolean
     }
   },
   {

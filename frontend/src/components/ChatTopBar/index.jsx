@@ -7,7 +7,7 @@ import { FaCircleUser, FaArrowLeft } from "react-icons/fa6";
 const ChatTopBar = ({ selectedUser, setSelectedUser }) => {
   const decoded = useDecodedUser();
   
-  const firstLetter = decoded?.name?.[0]?.toUpperCase() || "U";
+  // const firstLetter = decoded?.name?.[0]?.toUpperCase() || "U";
   const [showDropdown, setShowDropdown] = useState(false);
   const handleBack = () => setSelectedUser(null); //  for mobile back button
   return (
@@ -24,7 +24,7 @@ const ChatTopBar = ({ selectedUser, setSelectedUser }) => {
               {decoded.imageUrl ? (
                 <img src={decoded.imageUrl} alt="" />
               ) : (
-                { firstLetter }
+                "."
               )}
             </button>
 

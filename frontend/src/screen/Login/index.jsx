@@ -18,7 +18,7 @@ const Login = () => {
     e.preventDefault();
     try {
       const res = await postReq(`/user/login`, userData, {
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json"},
       });
       console.log("signup", res);
       toast.success(res.message);

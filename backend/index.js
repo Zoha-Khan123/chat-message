@@ -7,6 +7,8 @@ import ChatRoute from "./routes/chat.route.js";
 import fileUpload from "express-fileupload";
 import { createServer } from "http";
 import { Server } from "socket.io";
+import presence from "./utils/presence.js";
+import User from "./models/User.js";
 
 dotenv.config();
 const app = express();
@@ -18,18 +20,40 @@ export const io = new Server(server, {
   },
 });
 
-io.on('connection', (socket) => {
-  console.log('User connected:', socket.id);
-
-  socket.on('send_message', (msg) => {
-    io.emit('receive_message', msg); // sab clients ko message bhejo
-  });
-
-  socket.on('disconnect', () => {
-    console.log('User disconnected:', socket.id);
-  });
+io.use((socket, next) => {
+  const token = socket.handshake.auth.token;
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    socket.userId = decoded.id;  // ab tumhe userId mil gaya
+    console.log("index ke id",socket.userId);
+    
+    next();
+  } catch (err) {
+    next(new Error("Authentication failed"));
+  }
 });
 
+io.on("connection", (socket ) => {
+  console.log("User connected:", socket.id);
+ 
+  
+  presence.addUser(socket.userId, socket.id);
+  socket.on("send_message", (msg) => {
+    io.emit("receive_message", msg); // sab clients ko message bhejo
+  });
+
+  // Jab user connect hota hai
+  socket.broadcast.emit("user:online", { userId: socket.userId });
+  socket.on("disconnect", async () => {
+    console.log("User disconnected:", socket.id);
+    const leftUserId = presence.removeUser(socket.id);
+    if (leftUserId) {
+      // DB me lastSeen update karo
+      await User.findByIdAndUpdate(leftUserId, { lastSeen: new Date() });
+      socket.broadcast.emit("user:offline", { userId: leftUserId });
+    }
+  });
+});
 
 app.use(
   fileUpload({
